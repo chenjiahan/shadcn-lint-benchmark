@@ -2,7 +2,7 @@ name: Rstack runner comparison
 on:
   workflow_dispatch:
   push:
-    branches: [bench/rstack-runner-comparison-20261211]
+    branches: [bench/rstack-macos-latest-20261211]
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [macos-latest]
         replica: [1, 2]
     env:
       PUPPETEER_SKIP_DOWNLOAD: '1'
