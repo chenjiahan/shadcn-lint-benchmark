@@ -1,56 +1,55 @@
-name: Benchmark
-on:
-  workflow_dispatch:
+name: Rstack runner comparison
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:
-  benchmark:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+  bench:
+    name: ${{ matrix.os }} / ${{ matrix.replica }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+        replica: [1, 2]
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: '1'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: rspack-contrib/build-tools-performance
+          ref: 950164f9274da08ce24c86d20bf9382252f70342
+          path: build-cases
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: web-infra-dev/rslib
+          ref: 1a85b025e35aa8b174dc8b68e661a50bb8ee984b
+          path: lib
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 24.19.0
-      - name: Install pinned dependencies
-        run: |
-          npm ci --registry=https://registry.npmjs.org
-          npm install --global pnpm@10.28.2 --registry=https://registry.npmjs.org
-      - name: Build plugin from pinned upstream commit
-        run: npm run build:plugin
-      - name: Prepare and verify inputs
-        run: |
-          npm run prepare:fixture
-          npm run verify:inputs
-          node environment.mjs
-      - name: Validate rules and diagnostics before timing
-        run: |
-          npm run validate
-          cp -r validation validation-before
-      - name: Benchmark with default workers
-        env:
-          BENCH_ROUNDS: "20"
-        run: npm run bench
-      - name: Revalidate and publish summary
-        run: |
-          npm run validate
-          npm run report
-      - name: Upload raw results and validation
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+          package-manager-cache: false
+      - run: npm install --global corepack@0.35.0 --force && corepack enable
+      - name: Install build benchmark dependencies
+        working-directory: build-cases
+        run: pnpm install --frozen-lockfile
+      - name: Time production builds
+        run: python3 runner-comparison.py build
+      - name: Install and prepare Rslib
+        if: ${{ !cancelled() }}
+        working-directory: lib
+        run: pnpm install --frozen-lockfile && pnpm run build
+      - name: Time library tools
+        if: ${{ !cancelled() }}
+        run: python3 runner-comparison.py library
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
         with:
-          name: benchmark-${{ github.run_id }}-${{ github.run_attempt }}
-          retention-days: 90
-          path: |
-            BENCHMARK.md
-            timings.json
-            timings.csv
-            summary.json
-            environment.json
-            input-check.json
-            benchmark-suite.json
-            core-rules.json
-            core-rule-selection.json
-            expected-statuses.json
-            validation/
-            validation-before/
+          name: samples-${{ matrix.os }}-${{ matrix.replica }}
+          path: measurements/
