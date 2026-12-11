@@ -59,7 +59,7 @@ def library_cases():
         ('rslint', workspace, ['./node_modules/.bin/rs', 'lint', '--type-check']),
         ('rstest-file', workspace, ['./node_modules/.bin/rstest', 'run', '--project', 'unit', 'helper.test.ts']),
         ('rstest-unit', workspace, ['./node_modules/.bin/rstest', 'run', '--project', 'unit*']),
-        ('rstest-two', workspace, ['./node_modules/.bin/rstest', 'run', '--project', 'unit*', '--maxWorkers', '2']),
+        ('rstest-two', workspace, ['./node_modules/.bin/rstest', 'run', '--project', 'unit*', '--pool.maxWorkers', '2']),
     ]
 
 for index in range(6):

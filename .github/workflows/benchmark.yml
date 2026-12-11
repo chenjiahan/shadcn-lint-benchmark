@@ -1,5 +1,8 @@
 name: Rstack runner comparison
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [bench/rstack-runner-comparison-20261211]
 permissions:
   contents: read
 jobs:
